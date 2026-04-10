@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OPERATION: ARREST HITLER | Allied Intelligence v2.0</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #000;
+  color: #33ff33;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+body::after {
+  content: '';
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 4px);
+  pointer-events: none; z-index: 9998;
+}
+.amber { color: #ffb300; }
+.white { color: #e8e8e8; }
+.red   { color: #ff4444; }
+.cyan  { color: #00cccc; }
+.dim   { color: #1a6b1a; }
+.gold  { color: #ffd700; }
+.grn   { color: #00ff00; }
+.blink { animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── TITLE SCREEN ── */
+#title-screen {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px; text-align: center;
+}
+#title-art { white-space: pre; color: #ffb300; font-size: 11px; line-height: 1.15; margin-bottom: 16px; }
+#boot-log  { text-align: left; max-width: 580px; font-size: 14px; color: #1a6b1a; min-height: 80px; margin: 10px auto; }
+
+/* ── GAME WRAP ── */
+#game-wrap { display: none; flex-direction: column; height: 100vh; max-width: 1100px; margin: 0 auto; padding: 3px; }
+
+#header-bar {
+  background: #001100; border: 1px solid #33ff33;
+  padding: 4px 12px; display: flex; justify-content: space-between;
+  align-items: center; flex-shrink: 0; font-size: 14px;
+}
+#header-left  { color: #ffb300; }
+#header-right { color: #00cccc; }
+
+#main-area {
+  display: flex; flex: 1; min-height: 0;
+  border-left: 1px solid #33ff33; border-right: 1px solid #33ff33;
+}
+
+/* LEFT PANEL */
+#left-panel {
+  width: 220px; flex-shrink: 0;
+  border-right: 1px solid #336633;
+  display: flex; flex-direction: column;
+  overflow: hidden; font-size: 13px;
+}
+.ps { padding: 6px 8px; border-bottom: 1px solid #1a4a1a; }
+.pl { color: #ffb300; font-size: 11px; margin-bottom: 4px; letter-spacing: 1px; }
+#ascii-map { white-space: pre; font-size: 12px; line-height: 1.3; color: #33ff33; }
+#intel-tracker div { margin: 2px 0; font-size: 12px; }
+#inv-list { color: #e8e8e8; font-size: 12px; min-height: 20px; }
+
+/* RIGHT PANEL */
+#right-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+#location-bar {
+  background: #001a00; border-bottom: 1px solid #336633;
+  padding: 5px 12px; color: #ffb300; font-size: 15px; flex-shrink: 0;
+}
+#output-area {
+  flex: 1; overflow-y: auto; padding: 8px 14px; font-size: 15px; line-height: 1.65;
+}
+#output-area::-webkit-scrollbar { width: 6px; }
+#output-area::-webkit-scrollbar-thumb { background: #336633; }
+.out-sep { color: #1a4a1a; }
+.out-head { color: #ffb300; }
+.out-item { color: #e8e8e8; }
+.out-exit { color: #00cccc; }
+.out-good { color: #00ff00; }
+.out-bad  { color: #ff4444; }
+.out-hint { color: #cccc00; }
+
+/* ── ACTION BUTTON PANEL ── */
+#action-panel {
+  background: #000a00;
+  border-top: 2px solid #33ff33;
+  border-bottom: 1px solid #1a4a1a;
+  padding: 8px 10px;
+  flex-shrink: 0;
+}
+#action-label {
+  color: #336633; font-size: 12px; margin-bottom: 6px; letter-spacing: 1px;
+}
+#action-buttons {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.act-btn {
+  background: #001500;
+  border: 1px solid #336633;
+  color: #33ff33;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  padding: 6px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s, border-color 0.1s;
+}
+.act-btn:hover { background: #003300; border-color: #33ff33; color: #00ff00; }
+.act-btn.go   { border-color: #00aaaa; color: #00cccc; }
+.act-btn.go:hover { background: #001a1a; border-color: #00cccc; }
+.act-btn.intel { border-color: #ffb300; color: #ffb300; }
+.act-btn.intel:hover { background: #1a0d00; border-color: #ffd700; }
+.act-btn.arrest { border-color: #ff4444; color: #ff4444; font-weight: bold; }
+.act-btn.arrest:hover { background: #1a0000; border-color: #ff6666; }
+.act-btn.util { border-color: #1a6b1a; color: #888; }
+.act-btn.util:hover { background: #001000; border-color: #33ff33; color: #aaa; }
+
+/* ── MODAL ── */
+.modal-ov {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.92); z-index: 100;
+  align-items: center; justify-content: center; padding: 16px;
+}
+.modal-ov.on { display: flex; }
+.modal-box {
+  background: #000d00; border: 2px solid #ffb300;
+  max-width: 760px; width: 100%; max-height: 90vh;
+  overflow-y: auto; padding: 20px; font-size: 15px; line-height: 1.65;
+}
+.modal-box::-webkit-scrollbar { width: 6px; }
+.modal-box::-webkit-scrollbar-thumb { background: #555; }
+.modal-title { color: #ffb300; font-size: 17px; border-bottom: 1px solid #ffb300; margin-bottom: 14px; padding-bottom: 8px; }
+.modal-sub   { color: #00cccc; font-size: 13px; margin-bottom: 12px; }
+.read-block  { color: #e8e8e8; padding: 10px 14px; border-left: 3px solid #336633; margin-bottom: 16px; font-size: 15px; }
+.read-block b { color: #ffb300; }
+.quiz-sep    { border-top: 1px dashed #336633; padding-top: 14px; margin-top: 6px; }
+.q-label     { color: #00cccc; margin-bottom: 8px; font-weight: bold; font-size: 15px; }
+.q-opt {
+  display: block; width: 100%; text-align: left; padding: 8px 14px; margin: 4px 0;
+  background: #000; border: 1px solid #336633; color: #e8e8e8;
+  font-family: inherit; font-size: 15px; cursor: pointer;
+}
+.q-opt:hover  { background: #001500; border-color: #33ff33; }
+.q-opt.ok     { background: #003300; border-color: #00ff00; color: #00ff00; pointer-events: none; }
+.q-opt.bad    { background: #1a0000; border-color: #ff4444; color: #ff4444; }
+.q-feedback   { font-size: 14px; padding: 6px 12px; margin: 4px 0; display: none; }
+.q-feedback.ok  { color: #00ff00; border-left: 3px solid #00ff00; display: block; }
+.q-feedback.bad { color: #ff4444; border-left: 3px solid #ff4444; display: block; }
+.modal-btn {
+  margin-top: 16px; padding: 8px 24px; background: #001a00;
+  border: 1px solid #33ff33; color: #33ff33;
+  font-family: inherit; font-size: 15px; cursor: pointer;
+}
+.modal-btn:hover { background: #003300; }
+.modal-btn.ab { border-color: #ffb300; color: #ffb300; }
+.modal-btn.ab:hover { background: #1a0d00; }
+
+/* ── WIN SCREEN ── */
+#win-screen {
+  display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: #000; z-index: 200; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 30px;
+}
+#win-screen.on { display: flex; }
+#win-art { color: #ffd700; white-space: pre; font-size: 12px; line-height: 1.2; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<!-- ══ TITLE SCREEN ══ -->
+<div id="title-screen">
+<pre id="title-art">
+╔══════════════════════════════════════════════════════════════════════╗
+║                                                                      ║
+║   ██████╗ ██████╗ ███████╗██████╗  █████╗ ████████╗██╗ ██████╗ ███╗ ║
+║  ██╔═══██╗██╔══██╗██╔════╝██╔══██╗██╔══██╗╚══██╔══╝██║██╔═══██╗████╗║
+║  ██║   ██║██████╔╝█████╗  ██████╔╝███████║   ██║   ██║██║   ██║╚═██║║
+║  ██║   ██║██╔═══╝ ██╔══╝  ██╔══██╗██╔══██║   ██║   ██║██║   ██║  ██║║
+║  ╚██████╔╝██║     ███████╗██║  ██║██║  ██║   ██║   ██║╚██████╔╝  ██║║
+║   ╚═════╝ ╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝  ╚═╝   ╚═╝ ╚═════╝   ╚═╝║
+║                                                                      ║
+║        █████╗ ██████╗ ██████╗ ███████╗███████╗████████╗             ║
+║       ██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔════╝╚══██╔══╝            ║
+║       ███████║██████╔╝██████╔╝█████╗  ███████╗   ██║               ║
+║       ██╔══██║██╔══██╗██╔══██╗██╔══╝  ╚════██║   ██║               ║
+║       ██║  ██║██║  ██║██║  ██║███████╗███████║   ██║               ║
+║       ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝               ║
+║                                                                      ║
+║   ██╗  ██╗██╗████████╗██╗     ███████╗██████╗                       ║
+║   ██║  ██║██║╚══██╔══╝██║     ██╔════╝██╔══██╗                      ║
+║   ███████║██║   ██║   ██║     █████╗  ██████╔╝                      ║
+║   ██╔══██║██║   ██║   ██║     ██╔══╝  ██╔══██╗                      ║
+║   ██║  ██║██║   ██║   ███████╗███████╗██║  ██║                      ║
+║   ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝╚══════╝╚═╝  ╚═╝                      ║
+║                                                                      ║
+╚══════════════════════════════════════════════════════════════════════╝</pre>
+  <div style="color:#00cccc;font-size:15px;margin-bottom:6px;">ALLIED INTELLIGENCE SERVICE  ·  CLASSIFIED: TOP SECRET  ·  1944</div>
+  <div style="color:#33ff33;font-size:15px;margin-bottom:4px;">HISTORY ADVENTURE GAME  ·  GRADES 6–8</div>
+  <div id="boot-log"></div>
+  <div style="color:#33ff33;font-size:17px;" class="blink">[ CLICK ANYWHERE OR PRESS ANY KEY TO BEGIN ]</div>
+</div>
+
+<!-- ══ GAME WRAP ══ -->
+<div id="game-wrap">
+  <!-- Header -->
+  <div id="header-bar">
+    <div id="header-left">OPERATION: ARREST HITLER  ·  AGENT: EAGLE  ·  OSS CLASSIFIED</div>
+    <div id="header-right">SCORE: <span id="hdr-score">0</span>  ·  MOVES: <span id="hdr-moves">0</span>  ·  INTEL: <span id="hdr-intel">0</span>/5</div>
+  </div>
+
+  <!-- Main area -->
+  <div id="main-area">
+
+    <!-- LEFT PANEL -->
+    <div id="left-panel">
+      <div class="ps">
+        <div class="pl">── TACTICAL MAP ──</div>
+        <div id="ascii-map"></div>
+      </div>
+      <div class="ps">
+        <div class="pl">── INTEL FILES ──</div>
+        <div id="intel-tracker"></div>
+      </div>
+      <div class="ps" style="flex:1;">
+        <div class="pl">── YOUR ITEMS ──</div>
+        <div id="inv-list">(empty)</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <div id="location-bar">▶ <span id="loc-name">LOADING...</span></div>
+      <div id="output-area"></div>
+    </div>
+
+  </div><!-- /main-area -->
+
+  <!-- Action Button Panel -->
+  <div id="action-panel">
+    <div id="action-label">── WHAT DO YOU DO? ──────────────────────────────────────────────────</div>
+    <div id="action-buttons"></div>
+  </div>
+
+</div>
+
+<!-- ══ INTEL TERMINAL MODAL ══ -->
+<div class="modal-ov" id="intel-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="m-title">INTEL TERMINAL</div>
+    <div class="modal-sub" id="m-sub"></div>
+    <div class="read-block" id="m-reading"></div>
+    <div class="quiz-sep">
+      <div id="m-quiz"></div>
+    </div>
+    <button class="modal-btn ab" id="m-close-btn" onclick="closeIntel()" style="display:none;">
+      ██ INTEL SECURED — CLOSE TERMINAL ██
+    </button>
+  </div>
+</div>
+
+<!-- ══ FINAL BUNKER QUIZ ══ -->
+<div class="modal-ov" id="bunker-modal">
+  <div class="modal-box">
+    <div class="modal-title">⚡ FINAL SHOWDOWN: HITLER'S BUNKER ⚡</div>
+    <div style="color:#e8e8e8;margin-bottom:16px;font-size:15px;">You found Hitler's underground bunker in Berlin. To arrest him, you must prove you understand how he came to power. Answer all 5 questions correctly.</div>
+    <div id="bunker-quiz"></div>
+    <div id="bunker-result" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ══ WIN SCREEN ══ -->
+<div id="win-screen">
+<pre id="win-art">
+╔══════════════════════════════════════════════════════════╗
+║                                                          ║
+║    ██╗   ██╗██╗ ██████╗████████╗ ██████╗ ██████╗ ██╗   ║
+║    ██║   ██║██║██╔════╝╚══██╔══╝██╔═══██╗██╔══██╗╚██╗  ║
+║    ██║   ██║██║██║        ██║   ██║   ██║██████╔╝ ╚██╗ ║
+║    ╚██╗ ██╔╝██║██║        ██║   ██║   ██║██╔══██╗ ██╔╝ ║
+║     ╚████╔╝ ██║╚██████╗   ██║   ╚██████╔╝██║  ██║██╔╝  ║
+║      ╚═══╝  ╚═╝ ╚═════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚═╝   ║
+║                                                          ║
+║         ██╗███╗   ██╗    ███████╗██╗   ██╗██████╗       ║
+║         ██║████╗  ██║    ██╔════╝██║   ██║██╔══██╗      ║
+║         ██║██╔██╗ ██║    █████╗  ██║   ██║██████╔╝      ║
+║         ██║██║╚██╗██║    ██╔══╝  ██║   ██║██╔══██╗      ║
+║         ██║██║ ╚████║    ███████╗╚██████╔╝██║  ██║      ║
+║         ╚═╝╚═╝  ╚═══╝    ╚══════╝ ╚═════╝ ╚═╝  ╚═╝      ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝</pre>
+  <div style="color:#ffb300;font-size:18px;margin-bottom:10px;">OPERATION: ARREST HITLER — COMPLETE!</div>
+  <div id="win-score" style="color:#00cccc;font-size:16px;margin-bottom:16px;"></div>
+  <div style="color:#e8e8e8;max-width:580px;font-size:15px;line-height:1.8;margin-bottom:20px;">
+    You gathered the evidence, learned the history, and made the arrest.<br>
+    The world will learn from this — so it never happens again.
+  </div>
+  <div style="color:#33ff33;font-size:14px;margin-bottom:20px;">
+    ── KEY FACTS YOU LEARNED ──<br><br>
+    <span style="color:#e8e8e8;">
+    • The Great Depression was caused by reparations, inflation, bank failures, and the stock market crash<br>
+    • Hitler used Germany's anger to take power — blaming Jewish people (anti-semitism/scapegoating)<br>
+    • Fascism = extreme nationalism used by dictators like Hitler and Mussolini<br>
+    • England and France appeased Hitler — giving him whatever he wanted to avoid war<br>
+    • WWII started when Germany invaded Poland using Blitzkrieg tactics<br>
+    • The Allies (USA, USSR, England) defeated the Axis (Germany, Italy, Japan)<br>
+    • D-Day at Normandy + the Eastern Front surrounded Germany → V-E Day 1945
+    </span>
+  </div>
+  <button class="modal-btn ab" onclick="location.reload()" style="font-size:15px;">[ PLAY AGAIN ]</button>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════
+//  GAME DATA
+// ═══════════════════════════════════════════
+
+const ROOMS = {
+  hq: {
+    name: 'ALLIED HQ — LONDON, 1944',
+    mapCode: 'HQ', mapRow: 0, mapCol: 0,
+    desc: [
+      'You are in a secret basement under a London church.',
+      'Maps of Europe cover every wall.',
+      'Colonel Hawkins slides a folder across the table.',
+      '"Agent Eagle — your mission: collect 5 INTEL FILES',
+      ' that show how Hitler rose to power.',
+      ' Then find his bunker. Arrest him."'
+    ],
+    items: ['passport','briefing'],
+    features: ['map_wall','dossier'],
+    exits: { south: 'archives' },
+    lockedExits: {},
+    terminal: null,
+    firstVisit: true
+  },
+  archives: {
+    name: 'DEPRESSION ARCHIVES — UNDERGROUND VAULT',
+    mapCode: 'AR', mapRow: 1, mapCol: 0,
+    desc: [
+      'Rows of filing cabinets stretch into the dark.',
+      'A lamp shines on a desk covered in old papers.',
+      'Giant newspaper headlines scream from the walls:',
+      'BANKS COLLAPSE!  MILLIONS JOBLESS!  NO JOBS ANYWHERE!'
+    ],
+    items: ['econ_report'],
+    features: ['headlines','filing_cabinet'],
+    exits: { north: 'hq', east: 'berlin' },
+    lockedExits: { east: { intel: 'depression', msg: 'The door to Berlin is locked with a coded lock. You need to read the INTEL TERMINAL first.' } },
+    terminal: 'depression',
+    firstVisit: true
+  },
+  berlin: {
+    name: 'WEIMAR BERLIN — STREET CORNER, 1933',
+    mapCode: 'WB', mapRow: 2, mapCol: 0,
+    desc: [
+      'Hungry people line up outside a soup kitchen.',
+      'Nazi posters cover every wall.',
+      'A rally is being organized down the block.',
+      'A man shouts: "Hitler will fix everything! The Jews ruined us!"'
+    ],
+    items: ['nazi_poster'],
+    features: ['soup_kitchen','crowd'],
+    exits: { west: 'archives', east: 'rally' },
+    lockedExits: { east: { intel: 'hitlerrise', msg: 'A Nazi checkpoint blocks the way. Read the INTEL TERMINAL to learn how Hitler rose to power first.' } },
+    terminal: 'hitlerrise',
+    firstVisit: true
+  },
+  rally: {
+    name: 'NAZI RALLY HALL — NUREMBERG',
+    mapCode: 'NR', mapRow: 2, mapCol: 1,
+    desc: [
+      'Thousands of people are cheering inside a huge hall.',
+      'Swastika flags hang everywhere.',
+      "Mussolini's men from Italy sit in the front row.",
+      'The crowd is worked up — Nazi propaganda is at full power.'
+    ],
+    items: ['scapegoat_file'],
+    features: ['flags','pamphlet','mussolini_rep'],
+    exits: { west: 'berlin', south: 'munich' },
+    lockedExits: { south: { intel: 'fascism', msg: 'SS officers are guarding the exit. Read the INTEL TERMINAL about fascism before you can pass.' } },
+    terminal: 'fascism',
+    firstVisit: true
+  },
+  munich: {
+    name: 'MUNICH CONFERENCE ROOM — 1938',
+    mapCode: 'MC', mapRow: 3, mapCol: 1,
+    desc: [
+      'British Prime Minister Chamberlain is shaking Hitler\'s hand.',
+      '"Peace for our time!" he announces, handing over Czechoslovakia.',
+      'A French diplomat whispers: "We cannot keep saying yes to him."',
+      'The signed Munich Agreement sits on the table.'
+    ],
+    items: ['appeasement_doc'],
+    features: ['chamberlain','agreement_table'],
+    exits: { north: 'rally', east: 'resistance' },
+    lockedExits: { east: { intel: 'appeasement', msg: 'The safehouse location is encrypted. Read the INTEL TERMINAL about appeasement to unlock it.' } },
+    terminal: 'appeasement',
+    firstVisit: true
+  },
+  resistance: {
+    name: 'FRENCH RESISTANCE SAFEHOUSE — PARIS',
+    mapCode: 'FR', mapRow: 3, mapCol: 2,
+    desc: [
+      'A tiny attic in occupied Paris. The Eiffel Tower is visible.',
+      'French resistance fighters crowd around a radio.',
+      'A Blitzkrieg battle map is pinned to the wall.',
+      'One fighter whispers: "The Allies are planning something at Normandy."'
+    ],
+    items: ['blitzkrieg_map'],
+    features: ['radio','fighters','normandy_plan'],
+    exits: { west: 'munich', south: 'warsaw' },
+    lockedExits: { south: { intel: 'blitzkrieg', msg: 'German soldiers block the road to Warsaw. Read the INTEL TERMINAL about Blitzkrieg first.' } },
+    terminal: 'blitzkrieg',
+    firstVisit: true
+  },
+  warsaw: {
+    name: 'WARSAW UNDERGROUND — POLAND, 1944',
+    mapCode: 'WA', mapRow: 4, mapCol: 2,
+    desc: [
+      'The city is in ruins. German tanks roll through the streets.',
+      'Polish resistance fighters move through underground tunnels.',
+      'All 5 intel files are now in your dossier.',
+      '"The bunker is to the east," a fighter tells you.'
+    ],
+    items: ['invasion_order'],
+    features: ['rubble','tanks','tunnel'],
+    exits: { north: 'resistance', east: 'bunker' },
+    lockedExits: { east: { intel: 'ALL5', msg: 'The bunker is heavily guarded. You need ALL 5 INTEL FILES before you can confront Hitler!' } },
+    terminal: null,
+    firstVisit: true
+  },
+  bunker: {
+    name: "HITLER'S BUNKER — BERLIN, 1945",
+    mapCode: 'BK', mapRow: 4, mapCol: 3,
+    desc: [
+      'Deep underground in Berlin. Allied bombs shake the walls above.',
+      'Hitler paces nervously. He did not expect to be found.',
+      '"Who are you?!" he demands. "How did you get in here?!"',
+      'You open your dossier. "I know everything. It\'s over."',
+      'Press ARREST HITLER to make it official!'
+    ],
+    items: [],
+    features: ['hitler','maps','radio'],
+    exits: { west: 'warsaw' },
+    lockedExits: {},
+    terminal: null,
+    firstVisit: true
+  }
+};
+
+const ITEMS = {
+  passport: {
+    name: 'FAKE GERMAN PASSPORT',
+    desc: 'A forged German ID. Name: Hans Weber. It got you past the border checkpoint.',
+    takeable: true, taken: false
+  },
+  briefing: {
+    name: 'MISSION BRIEFING',
+    desc: 'CLASSIFIED. Collect 5 Intel Files about how Hitler rose to power. Use the evidence to make the arrest. Start at the Depression Archives — go SOUTH.',
+    takeable: true, taken: false
+  },
+  econ_report: {
+    name: 'ECONOMIC REPORT: 1929 CRASH',
+    desc: 'A report about how German war debts caused inflation, which triggered a worldwide bank panic and the Great Depression. +50 points for finding this.',
+    takeable: true, taken: false
+  },
+  nazi_poster: {
+    name: 'NAZI PROPAGANDA POSTER',
+    desc: 'A German poster blaming Jewish people for all of Germany\'s problems. This is called anti-semitism — using a group as a scapegoat. Evidence of Hitler\'s methods.',
+    takeable: true, taken: false
+  },
+  scapegoat_file: {
+    name: 'SCAPEGOAT DOSSIER',
+    desc: 'Files showing how Hitler blamed Jewish people for the Depression, the loss of WWI, and all of Germany\'s problems. He used this to build his political power.',
+    takeable: true, taken: false
+  },
+  appeasement_doc: {
+    name: 'MUNICH AGREEMENT (1938)',
+    desc: 'The signed document where Britain gave Hitler Czechoslovakia in exchange for a promise of "no more demands." England and France kept giving in — this is called appeasement.',
+    takeable: true, taken: false
+  },
+  blitzkrieg_map: {
+    name: 'BLITZKRIEG BATTLE MAP',
+    desc: 'A German military map showing the Blitzkrieg plan: planes bomb first, then tanks roll in, then soldiers follow. Used to conquer Poland (1939) and France (1940).',
+    takeable: true, taken: false
+  },
+  invasion_order: {
+    name: 'POLAND INVASION ORDER',
+    desc: 'The original German order to invade Poland on September 1, 1939 — the act that started World War II.',
+    takeable: true, taken: false
+  }
+};
+
+const FEATURES = {
+  map_wall:        { desc: 'A huge map of Europe with red pins. Commanders have been tracking Hitler\'s movements for months.' },
+  dossier:         { desc: 'Your mission folder: "Gather intel on the Great Depression, Hitler\'s rise, fascism, appeasement, and Blitzkrieg. Then find the bunker."' },
+  headlines:       { desc: 'Newspaper headlines from 1929-1933: STOCK MARKET CRASHES! 4,000 BANKS FAIL! GERMANY PRINTS MORE MONEY! GREAT DEPRESSION HITS THE WORLD!' },
+  filing_cabinet:  { desc: 'Packed with economic records. Germany owed huge war debts — billions — that they could not pay.' },
+  soup_kitchen:    { desc: 'Hundreds of hungry Germans wait for food. The Great Depression has destroyed jobs. People are angry and looking for someone to blame.' },
+  crowd:           { desc: 'A crowd listening to a Nazi speaker who is blaming Jewish people for Germany\'s poverty. This is dangerous propaganda.' },
+  flags:           { desc: 'Huge red and black swastika flags — the symbol of the Nazi Party. Designed to fire up extreme nationalism.' },
+  pamphlet:        { desc: 'Nazi pamphlet: "Germany is the MASTER RACE. Jews and communists have DESTROYED our nation. Only Hitler can save us."' },
+  mussolini_rep:   { desc: 'Mussolini\'s men from Italy. Italy and Germany signed an agreement to be allies. Together with Japan, they are called the AXIS POWERS.' },
+  chamberlain:     { desc: 'British PM Chamberlain looks relieved. He just gave Hitler Czechoslovakia to avoid war. This is called appeasement — giving in to keep the peace.' },
+  agreement_table: { desc: 'The Munich Agreement (1938). England and France have let Hitler take Austria AND Czechoslovakia without any fight. It is not working.' },
+  radio:           { desc: 'The radio crackles: "D-Day — June 6, 1944 — Allied forces land at Normandy, France. Gen. Eisenhower\'s forces push toward Germany!"' },
+  fighters:        { desc: '"The Germans took France in 1940 using Blitzkrieg. Now the Allies are pushing back from Normandy — we will be free soon!"' },
+  normandy_plan:   { desc: 'The D-Day plan — Allied forces land on the beaches of Normandy, France, attacking Germany from the west while the USSR attacks from the east.' },
+  rubble:          { desc: 'Warsaw in ruins. Germany invaded Poland in September 1939 using Blitzkrieg — planes, then tanks, then soldiers. Poland had no chance.' },
+  tanks:           { desc: 'German tanks rolling through the streets. Blitzkrieg means "Lightning War." Germany moved so fast that France fell in only 6 weeks.' },
+  tunnel:          { desc: '"WWII started right here — September 1, 1939, when Germany invaded Poland."' },
+  hitler:          { desc: 'Hitler stares at you with fury. You have him cornered in his own bunker. The Allies are closing in. Press ARREST HITLER to end this.' },
+  maps:            { desc: 'Battle maps show Germany being surrounded — the USA closing in from the west, the USSR from the east. Berlin is falling.' },
+  radio2:          { desc: 'A radio plays desperate messages. "V-E Day is coming — Victory in Europe. Hitler knows it is over."' }
+};
+
+// ── INTEL TERMINALS ──
+const TERMINALS = {
+  depression: {
+    title: 'INTEL FILE 1: THE GREAT DEPRESSION',
+    sub: 'Economic causes of WWII  ·  Source: Allied Archives',
+    reading: `After World War I, the global economy went through a big <b>boom/bust cycle</b>. The 1920s were a huge <b>BOOM</b> — especially in the USA.<br><br>
+Then the <b>BUST</b> hit. The <b>Treaty of Versailles</b> forced Germany to pay <b>reparations</b> — money as punishment for starting WWI. Germany didn't have the money, so they printed more. Printing extra money causes <b>inflation</b> — money loses its value.<br><br>
+German inflation caused a <b>worldwide panic</b>. People ran to banks to grab their savings. The banks ran out of money and <b>failed</b>. The <b>stock market crashed</b>. Countries put up <b>tariffs</b> (taxes) to stop trade with each other.<br><br>
+The result: <b>The Great Depression</b> — a global economic collapse. No jobs. No money. People everywhere were poor and angry. This anger would be used by dictators.`,
+    questions: [
+      {
+        q: 'Q1: What did Germany have to pay after WWI that caused big economic problems?',
+        opts: ['A) Taxes to the League of Nations','B) Reparations — money for starting WWI','C) Oil payments to France','D) Military aid to Russia'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — Germany had to pay REPARATIONS under the Treaty of Versailles. They could not afford it, so they printed money — which caused inflation.',
+        fb_bad: '✖ INCORRECT — Germany was forced to pay REPARATIONS — money as punishment for starting WWI. This started the chain reaction.'
+      },
+      {
+        q: 'Q2: When Germany printed extra money, what happened?',
+        opts: ['A) Germany became rich again','B) Banks got stronger','C) Money lost its value — this is called inflation','D) Trade increased worldwide'],
+        correct: 2,
+        fb_ok: '✔ CORRECT — Printing extra money causes INFLATION. When there is too much money, each dollar buys less.',
+        fb_bad: '✖ INCORRECT — Printing extra money causes INFLATION — money loses value because there is too much of it in circulation.'
+      },
+      {
+        q: 'Q3: What was the Great Depression?',
+        opts: ['A) A sad German film from the 1930s','B) A political party started by Hitler','C) A type of government','D) A worldwide economic collapse — no jobs, people poor and angry'],
+        correct: 3,
+        fb_ok: '✔ CORRECT — The Great Depression was a huge global economic crash. Bank failures + stock market crash + tariffs = worldwide poverty and anger.',
+        fb_bad: '✖ INCORRECT — The Great Depression was a devastating worldwide economic collapse caused by inflation, bank failures, and the stock market crash.'
+      }
+    ],
+    intelKey: 'depression',
+    intelLabel: 'FILE 1: GREAT DEPRESSION',
+    scoreBonus: 150
+  },
+
+  hitlerrise: {
+    title: "INTEL FILE 2: HITLER'S RISE TO POWER",
+    sub: 'How a failed artist became a dictator  ·  Source: Berlin Field Office',
+    reading: `After WWI, Germany was humiliated by the <b>Treaty of Versailles</b> — forced to pay reparations and accept blame for the war. Then the <b>Great Depression</b> left millions of Germans unemployed and furious.<br><br>
+<b>Adolf Hitler</b> started the <b>Nazi Party</b> and used people's anger. He gave them someone to blame: <b>Jewish people</b>. This is called <b>anti-semitism</b> — prejudice against Jewish people. When you blame one group for all of society's problems, they become a <b>scapegoat</b>.<br><br>
+Hitler also claimed Germans were the <b>master race</b> — better than everyone else. He promised to restore Germany's glory. His plan for Jewish people was a <b>genocide called the Holocaust</b> — one of the worst crimes in all of human history — <b>6 million Jewish people were murdered</b>.<br><br>
+He <b>rebuilt Germany's military</b>, breaking the Treaty of Versailles rules. Nobody stopped him. His power kept growing.`,
+    questions: [
+      {
+        q: "Q1: What political party did Hitler start to use Germany's anger?",
+        opts: ['A) The Communist Party','B) The Democratic Party','C) The Nazi Party','D) The Labor Party'],
+        correct: 2,
+        fb_ok: "✔ CORRECT — Hitler started the NAZI PARTY and used it to blame others for Germany's problems and gain power.",
+        fb_bad: '✖ INCORRECT — Hitler started the NAZI PARTY — the National Socialist German Workers\' Party.'
+      },
+      {
+        q: "Q2: When you blame one group for all of society's problems, they are called a...",
+        opts: ['A) Hero','B) Leader','C) Dictator','D) Scapegoat'],
+        correct: 3,
+        fb_ok: '✔ CORRECT — A SCAPEGOAT is a group unfairly blamed for other people\'s problems. Hitler made Jewish people the scapegoat for Germany\'s troubles.',
+        fb_bad: '✖ INCORRECT — The correct word is SCAPEGOAT — a group that is unfairly blamed for problems they did not cause.'
+      },
+      {
+        q: "Q3: What was Hitler's plan to murder Jewish people called?",
+        opts: ['A) The Great Purge','B) The Final Solution — the Holocaust','C) Blitzkrieg','D) The Appeasement'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — The Holocaust was Hitler\'s genocide of Jewish people. Six million Jewish people were murdered. It is one of the worst crimes in history.',
+        fb_bad: '✖ INCORRECT — Hitler\'s plan was called the "Final Solution" — carried out through the HOLOCAUST, which murdered 6 million Jewish people.'
+      }
+    ],
+    intelKey: 'hitlerrise',
+    intelLabel: "FILE 2: HITLER'S RISE",
+    scoreBonus: 150
+  },
+
+  fascism: {
+    title: 'INTEL FILE 3: FASCISM AND THE AXIS POWERS',
+    sub: 'Extreme nationalism and total government control  ·  Source: Nuremberg Field Report',
+    reading: `<b>Fascism</b> means extreme nationalism — an intense love of your country combined with hatred of outsiders. It was invented by Italy's dictator <b>Benito Mussolini</b>, who wanted to bring back the glory of ancient Rome.<br><br>
+<b>Militarism</b> means building a massive military. <b>Totalitarianism</b> means the government controls almost everything: the military, factories, TV, radio, movies, and even what people are allowed to think. Germany, Italy, and Japan were all like this.<br><br>
+Germany, Italy, and Japan formed an alliance called the <b>Axis Powers</b>. The USSR signed a <b>non-aggression pact</b> with Germany — a promise not to attack each other. Meanwhile, the <b>USA</b> practiced <b>isolationism</b> (staying out of it), and <b>England and France</b> practiced <b>appeasement</b> (giving Hitler whatever he wanted to avoid war).<br><br>
+Mussolini's Italy invaded Ethiopia. Nobody stopped him. Hitler was watching.`,
+    questions: [
+      {
+        q: 'Q1: What powerful emotion does fascism use to get people to follow a dictator?',
+        opts: ['A) Logic and careful reasoning','B) Extreme nationalism — intense love of country and hatred of outsiders','C) Communist economic equality','D) Democratic voting rights'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — Fascism uses EXTREME NATIONALISM — making people feel their country is under attack and only a strong leader can save it.',
+        fb_bad: '✖ INCORRECT — Fascism is built on EXTREME NATIONALISM — an aggressive pride in your country combined with fear and hatred of outsiders.'
+      },
+      {
+        q: 'Q2: What does TOTALITARIANISM mean?',
+        opts: ['A) Total freedom for all citizens','B) Everyone votes on every decision','C) The government controls almost everything — military, economy, media, and ideas','D) Only rich people get to vote'],
+        correct: 2,
+        fb_ok: '✔ CORRECT — TOTALITARIANISM means the government controls almost everything: military, factories, TV, radio, movies, and even what people are allowed to think.',
+        fb_bad: '✖ INCORRECT — TOTALITARIANISM means the government has TOTAL CONTROL — over the military, economy, media, and even what citizens are allowed to believe.'
+      },
+      {
+        q: 'Q3: Which three countries made up the AXIS POWERS?',
+        opts: ['A) USA, England, France','B) USSR, Poland, China','C) Germany, Italy, Japan','D) Austria, Hungary, Turkey'],
+        correct: 2,
+        fb_ok: '✔ CORRECT — The AXIS POWERS were Germany, Italy, and Japan — three nations with authoritarian governments who joined together against the Allies.',
+        fb_bad: '✖ INCORRECT — The AXIS POWERS were Germany, Italy, and Japan.'
+      }
+    ],
+    intelKey: 'fascism',
+    intelLabel: 'FILE 3: FASCISM AND AXIS',
+    scoreBonus: 150
+  },
+
+  appeasement: {
+    title: 'INTEL FILE 4: APPEASEMENT — THE BIG MISTAKE',
+    sub: 'How giving in made Hitler stronger  ·  Source: Munich Field Office, 1938',
+    reading: `<b>Appeasement</b> means giving in to someone's demands to avoid a fight. England and France were <b>pacifists</b> — they wanted peace so badly that they kept saying "OK" to everything Hitler asked for.<br><br>
+— Hitler says: I'm rebuilding my military. England says: OK.<br>
+— Hitler says: I'm taking Austria. England says: OK.<br>
+— Hitler says: Give me Czechoslovakia. England says: OK.<br><br>
+British Prime Minister <b>Chamberlain</b> signed the <b>Munich Agreement (1938)</b>, giving Czechoslovakia to Hitler. He came home saying "Peace for our time!" He was very wrong.<br><br>
+Every time the Allies gave Hitler what he wanted, he became <b>bolder and stronger</b>. He learned that nobody would stop him. The USA was <b>isolationist</b> — they did not want to get involved at all.<br><br>
+Hitler did not stop. He invaded Poland next — and WWII began.`,
+    questions: [
+      {
+        q: 'Q1: What does APPEASEMENT mean?',
+        opts: ['A) Immediately declaring war on an aggressor','B) Giving in to someone\'s demands to avoid a fight','C) Building a bigger military to scare enemies','D) Forming a defensive alliance'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — APPEASEMENT means giving in to demands to avoid conflict. England and France kept saying "yes" to Hitler hoping he would stop.',
+        fb_bad: '✖ INCORRECT — APPEASEMENT means giving in to demands to keep the peace. England and France hoped that satisfying Hitler would stop him.'
+      },
+      {
+        q: "Q2: Which country practiced ISOLATIONISM — staying out of other countries' problems?",
+        opts: ['A) England','B) France','C) Germany','D) The United States of America'],
+        correct: 3,
+        fb_ok: "✔ CORRECT — The USA practiced ISOLATIONISM — they didn't want to get involved in European problems. This changed after Pearl Harbor.",
+        fb_bad: '✖ INCORRECT — The USA was ISOLATIONIST — staying out of European problems. This changed when Japan attacked Pearl Harbor in 1941.'
+      },
+      {
+        q: 'Q3: What did appeasement teach Hitler?',
+        opts: ['A) That the Allies were strong and would fight back','B) That democracy was more powerful than fascism','C) That nobody would stop him — making him bolder and more aggressive','D) That he should negotiate peacefully'],
+        correct: 2,
+        fb_ok: '✔ CORRECT — Appeasement backfired badly. Every time Hitler was given what he wanted, he grew more confident and demanded more.',
+        fb_bad: '✖ INCORRECT — Appeasement made Hitler BOLDER. Each time England and France gave in, he demanded more. It led directly to WWII.'
+      }
+    ],
+    intelKey: 'appeasement',
+    intelLabel: 'FILE 4: APPEASEMENT',
+    scoreBonus: 150
+  },
+
+  blitzkrieg: {
+    title: 'INTEL FILE 5: BLITZKRIEG AND WORLD WAR II',
+    sub: 'The war that changed everything  ·  Source: French Resistance, 1944',
+    reading: `On <b>September 1, 1939</b>, Germany invaded Poland. France and England finally declared war on Germany. <b>World War II had begun.</b><br><br>
+Germany's attack plan was called <b>Blitzkrieg</b> ("Lightning War"): first planes bombed everything, then tanks rolled in, then soldiers followed. It was unstoppable. France fell in just <b>6 weeks</b>. For the first time in modern history, Germany occupied France.<br><br>
+Germany then bombed England in the <b>Battle of Britain</b>. Prime Minister <b>Winston Churchill</b> refused to give up. Germany attacked the USSR for oil — but got stuck at the <b>Battle of Stalingrad</b>.<br><br>
+Japan attacked the US naval base at <b>Pearl Harbor, Hawaii</b> on December 7, 1941. President <b>Franklin D. Roosevelt</b> called it "a day that will live in infamy" and declared war. The <b>Allies</b> (USA, USSR, England) vs. the <b>Axis</b> (Germany, Italy, Japan).<br><br>
+General <b>Eisenhower</b> led the <b>D-Day invasion at Normandy, France</b> (June 6, 1944) — attacking Germany from the west while the USSR attacked from the east. Berlin fell. Hitler died. <b>V-E Day</b> — Victory in Europe!`,
+    questions: [
+      {
+        q: 'Q1: WWII officially started when Germany invaded which country?',
+        opts: ['A) France','B) England','C) The Soviet Union (USSR)','D) Poland'],
+        correct: 3,
+        fb_ok: '✔ CORRECT — Germany invaded POLAND on September 1, 1939. France and England declared war in response — officially starting WWII.',
+        fb_bad: '✖ INCORRECT — WWII started when Germany invaded POLAND on September 1, 1939.'
+      },
+      {
+        q: 'Q2: What does BLITZKRIEG mean and how did it work?',
+        opts: ['A) "Peace war" — negotiations backed by military threats','B) "Lightning war" — bomb with planes, then tanks, then soldiers — fast and overwhelming','C) "Trench war" — slow dug-in fighting like WWI','D) "Sea war" — submarine attacks on supply ships'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — BLITZKRIEG means "Lightning War." Planes bombed first, then tanks rolled in, then soldiers followed. France fell in just 6 weeks.',
+        fb_bad: '✖ INCORRECT — BLITZKRIEG means "Lightning War" — a fast, overwhelming attack using planes first, then tanks, then soldiers.'
+      },
+      {
+        q: 'Q3: The ALLIES vs. the AXIS — who was on each side?',
+        opts: ['A) Allies: Germany, Italy, Japan  ·  Axis: USA, England, France','B) Allies: USA, USSR, England  ·  Axis: Germany, Italy, Japan','C) Allies: USSR, Japan, China  ·  Axis: USA, England, Germany','D) Allies: Germany, France, Italy  ·  Axis: USA, China, Japan'],
+        correct: 1,
+        fb_ok: '✔ CORRECT — ALLIES: USA, USSR, and England. AXIS: Germany, Italy, and Japan. The Allies won.',
+        fb_bad: '✖ INCORRECT — The ALLIES were USA, USSR, and England. The AXIS were Germany, Italy, and Japan.'
+      }
+    ],
+    intelKey: 'blitzkrieg',
+    intelLabel: 'FILE 5: BLITZKRIEG AND WWII',
+    scoreBonus: 150
+  }
+};
+
+// Final bunker quiz (5 questions)
+const BUNKER_QUIZ = [
+  {
+    q: 'Q1: What caused the Great Depression?',
+    opts: [
+      'A) Only the stock market crash',
+      'B) Only German inflation',
+      'C) A chain reaction: war debts → printing money (inflation) → bank failures → stock market crash → tariffs',
+      'D) The Treaty of Versailles alone'
+    ],
+    correct: 2,
+    fb_ok: '✔ CORRECT — The Great Depression was caused by a chain reaction: war debts → Germany prints money (inflation) → worldwide bank panic → stock market crash → trade tariffs.',
+    fb_bad: '✖ INCORRECT — It was a CHAIN REACTION: war debts → Germany prints money → inflation → bank panics → stock market crash → tariffs.'
+  },
+  {
+    q: 'Q2: How did Hitler use the Great Depression to gain power?',
+    opts: [
+      'A) He fixed the economy with good policies',
+      "B) He used people's anger by blaming Jewish people (anti-semitism/scapegoating) and promising to restore German greatness",
+      'C) He won a fair election based on good ideas',
+      'D) He was chosen by the League of Nations'
+    ],
+    correct: 1,
+    fb_ok: "✔ CORRECT — Hitler used Germany's anger by scapegoating Jewish people (anti-semitism) and promising to make Germany great again through fascism and military power.",
+    fb_bad: "✖ INCORRECT — Hitler EXPLOITED people's anger by scapegoating Jewish people and promising to restore Germany's greatness."
+  },
+  {
+    q: 'Q3: What is FASCISM and which two leaders used it?',
+    opts: [
+      'A) Fascism = communism; used by Stalin and Mao',
+      'B) Fascism = democracy; used by Roosevelt and Churchill',
+      'C) Fascism = extreme nationalism used to seize power; used by Hitler (Germany) and Mussolini (Italy)',
+      'D) Fascism = isolationism; used by the USA and Japan'
+    ],
+    correct: 2,
+    fb_ok: '✔ CORRECT — FASCISM is extreme nationalism used by dictators to take power. Hitler used it in Germany; Mussolini invented it in Italy.',
+    fb_bad: '✖ INCORRECT — FASCISM = extreme nationalism as a tool for dictatorship. Hitler (Germany) and Mussolini (Italy) were the main fascist leaders.'
+  },
+  {
+    q: 'Q4: Why did APPEASEMENT fail, and what finally ended it?',
+    opts: [
+      'A) It worked — Hitler kept his promises after the Munich Agreement',
+      'B) The USA ended it by joining the war early',
+      'C) Each time England and France gave in, Hitler got bolder — it ended when he invaded Poland and WWII started',
+      "D) The USSR's non-aggression pact ended appeasement"
+    ],
+    correct: 2,
+    fb_ok: '✔ CORRECT — Appeasement failed because every time Hitler got what he wanted, he demanded more. It ended when he invaded Poland and WWII began.',
+    fb_bad: '✖ INCORRECT — Appeasement made Hitler BOLDER each time. It ended only when Germany invaded Poland and France/England finally declared war.'
+  },
+  {
+    q: 'Q5: What events ended WWII in Europe?',
+    opts: [
+      'A) Germany won the Battle of Stalingrad and signed a peace treaty',
+      'B) Japan bombed Berlin and forced a surrender',
+      'C) The USA dropped atomic bombs on Germany',
+      'D) Allies surrounded Berlin (D-Day from the west + USSR from the east) → Hitler died → V-E Day!'
+    ],
+    correct: 3,
+    fb_ok: '✔ CORRECT — D-Day at Normandy + the Soviet advance from the east surrounded Germany. Berlin fell. Hitler died. V-E Day = Victory in Europe!',
+    fb_bad: '✖ INCORRECT — WWII in Europe ended when: D-Day let the Allies attack from the west, the USSR attacked from the east, Berlin fell, Hitler died, and V-E Day was declared.'
+  }
+];
+
+// ═══════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════
+
+const SAVE_KEY = 'oss-operation-arrest-hitler-v2';
+
+let GS = {
+  room: 'hq',
+  inventory: [],
+  intelCollected: [],
+  terminalsRead: [],
+  roomItems: {},
+  score: 0,
+  moves: 0,
+  gameWon: false,
+  visitedRooms: []
+};
+
+function initRoomItems() {
+  for (const [id, room] of Object.entries(ROOMS)) {
+    GS.roomItems[id] = [...(room.items || [])];
+  }
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(GS));
+    print('<span class="amber">██ GAME SAVED — Your progress is stored. ████████████████</span>');
+  } catch(e) { print('<span class="out-bad">Save failed.</span>'); }
+}
+
+function loadGame() {
+  try {
+    const data = localStorage.getItem(SAVE_KEY);
+    if (!data) { print('<span class="out-bad">No saved game found.</span>'); return; }
+    Object.assign(GS, JSON.parse(data));
+    renderRoom();
+    updateSidebar();
+    print('<span class="amber">██ GAME LOADED — Welcome back, Agent Eagle. ████████████</span>');
+  } catch(e) { print('<span class="out-bad">Load failed.</span>'); }
+}
+
+// ═══════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════
+
+const MAP_GRID = {
+  hq:[0,0], archives:[1,0], berlin:[2,0], rally:[2,1],
+  munich:[3,1], resistance:[3,2], warsaw:[4,2], bunker:[4,3]
+};
+const MAP_CODES = {
+  hq:'HQ', archives:'AR', berlin:'WB', rally:'NR',
+  munich:'MC', resistance:'FR', warsaw:'WA', bunker:'BK'
+};
+
+function renderMap() {
+  const rows = 5, cols = 5;
+  const grid = Array.from({length: rows}, () => Array(cols).fill('  '));
+  for (const [id, [r, c]] of Object.entries(MAP_GRID)) {
+    const visited = GS.visitedRooms.includes(id);
+    const isCurrent = GS.room === id;
+    if (isCurrent) grid[r][c] = '@' + MAP_CODES[id][0];
+    else if (visited) grid[r][c] = MAP_CODES[id].padEnd(2).slice(0,2);
+    else grid[r][c] = '??';
+  }
+  let out = '  ┌──┬──┬──┬──┬──┐\n';
+  for (let r = 0; r < rows; r++) {
+    let row = '  │';
+    for (let c = 0; c < cols; c++) {
+      const cell = grid[r][c];
+      const isCur = GS.room === Object.keys(MAP_GRID).find(id => MAP_GRID[id][0]===r && MAP_GRID[id][1]===c);
+      if (isCur) row += `<span class="amber">${cell}</span>`;
+      else if (cell === '??') row += `<span class="dim">${cell}</span>`;
+      else row += `<span class="cyan">${cell}</span>`;
+      row += '│';
+    }
+    out += row + '\n';
+    if (r < rows - 1) out += '  ├──┼──┼──┼──┼──┤\n';
+  }
+  out += '  └──┴──┴──┴──┴──┘';
+  document.getElementById('ascii-map').innerHTML = out;
+}
+
+function renderIntelTracker() {
+  const allFiles = [
+    {key:'depression',  label:'GREAT DEPRESSION'},
+    {key:'hitlerrise',  label:"HITLER'S RISE"},
+    {key:'fascism',     label:'FASCISM AND AXIS'},
+    {key:'appeasement', label:'APPEASEMENT'},
+    {key:'blitzkrieg',  label:'BLITZKRIEG/WWII'}
+  ];
+  let html = '';
+  for (const f of allFiles) {
+    const got = GS.intelCollected.includes(f.key);
+    html += `<div>${got ? '<span class="grn">▶ ' : '<span class="dim">○ '}</span><span style="color:${got?'#00ff00':'#1a6b1a'};font-size:11px;">${f.label}</span></div>`;
+  }
+  document.getElementById('intel-tracker').innerHTML = html;
+}
+
+function renderInventory() {
+  if (GS.inventory.length === 0) {
+    document.getElementById('inv-list').innerHTML = '<span class="dim">(empty)</span>';
+    return;
+  }
+  let html = '';
+  for (const id of GS.inventory) {
+    html += `<div class="out-item" style="font-size:11px;">▸ ${ITEMS[id].name}</div>`;
+  }
+  document.getElementById('inv-list').innerHTML = html;
+}
+
+function updateSidebar() {
+  renderMap();
+  renderIntelTracker();
+  renderInventory();
+  document.getElementById('hdr-score').textContent = GS.score;
+  document.getElementById('hdr-moves').textContent = GS.moves;
+  document.getElementById('hdr-intel').textContent = GS.intelCollected.length;
+}
+
+let outputEl;
+function print(html) {
+  if (!outputEl) outputEl = document.getElementById('output-area');
+  const line = document.createElement('div');
+  line.innerHTML = html;
+  outputEl.appendChild(line);
+  outputEl.scrollTop = outputEl.scrollHeight;
+}
+function printSep() {
+  print('<span class="out-sep">────────────────────────────────────────────────────────</span>');
+}
+
+function renderRoom() {
+  const room = ROOMS[GS.room];
+  document.getElementById('loc-name').textContent = room.name;
+
+  if (!GS.visitedRooms.includes(GS.room)) GS.visitedRooms.push(GS.room);
+
+  printSep();
+  print(`<span class="out-head">▶ ${room.name}</span>`);
+  printSep();
+
+  for (const line of room.desc) print(`<span class="white">${line}</span>`);
+
+  const items = GS.roomItems[GS.room] || [];
+  if (items.length > 0) {
+    print('');
+    print('<span class="out-head">── YOU SEE ──────────────────────────────────────────</span>');
+    for (const id of items) print(`<span class="out-item">  ▸ ${ITEMS[id].name}</span>`);
+  }
+
+  if (room.terminal && !GS.terminalsRead.includes(room.terminal)) {
+    print(`<span class="amber">  ▸ [INTEL TERMINAL] — NEW INTEL AVAILABLE — Click "READ INTEL TERMINAL"</span>`);
+  } else if (room.terminal && GS.terminalsRead.includes(room.terminal)) {
+    print(`<span class="grn">  ✔ [INTEL TERMINAL] — INTEL SECURED</span>`);
+  }
+
+  print('');
+  print('<span class="out-head">── EXITS ─────────────────────────────────────────────</span>');
+  for (const [dir, dest] of Object.entries(room.exits)) {
+    const locked = room.lockedExits && room.lockedExits[dir];
+    const isLocked = locked && !checkIntelUnlock(locked);
+    if (isLocked) {
+      print(`<span class="dim">  [${dir.toUpperCase()}] ${ROOMS[dest].name.split('—')[0].trim()} — LOCKED 🔒</span>`);
+    } else {
+      print(`<span class="out-exit">  [${dir.toUpperCase()}] ${ROOMS[dest].name.split('—')[0].trim()}</span>`);
+    }
+  }
+
+  buildActionButtons();
+  print('');
+}
+
+function checkIntelUnlock(lockDef) {
+  if (!lockDef) return true;
+  if (lockDef.intel === 'ALL5') return GS.intelCollected.length >= 5;
+  return GS.intelCollected.includes(lockDef.intel);
+}
+
+// ═══════════════════════════════════════════
+//  BUTTON MENU SYSTEM
+// ═══════════════════════════════════════════
+
+function buildActionButtons() {
+  const room = ROOMS[GS.room];
+  const items = GS.roomItems[GS.room] || [];
+  const hasTerminal = room.terminal && !GS.terminalsRead.includes(room.terminal);
+  const container = document.getElementById('action-buttons');
+  container.innerHTML = '';
+
+  const addBtn = (label, cls, fn) => {
+    const b = document.createElement('button');
+    b.className = `act-btn ${cls}`;
+    b.innerHTML = label;
+    b.onclick = fn;
+    container.appendChild(b);
+  };
+
+  // Look around
+  addBtn('[1] LOOK AROUND', '', () => { GS.moves++; updateHeader(); cmdLook(); buildActionButtons(); });
+
+  // Take items
+  if (items.length > 0) {
+    addBtn('[2] TAKE ALL ITEMS', '', () => { GS.moves++; updateHeader(); cmdTakeAll(); buildActionButtons(); });
+  }
+
+  // Read intel terminal
+  if (hasTerminal) {
+    addBtn('[3] READ INTEL TERMINAL', 'intel', () => { GS.moves++; updateHeader(); openIntel(room.terminal); });
+  }
+
+  // Movement buttons — one per valid exit
+  const DIR_ARROWS = { north:'↑ GO NORTH', south:'↓ GO SOUTH', east:'→ GO EAST', west:'← GO WEST' };
+  let moveNum = 4;
+  for (const [dir, dest] of Object.entries(room.exits)) {
+    const locked = room.lockedExits && room.lockedExits[dir];
+    const isLocked = locked && !checkIntelUnlock(locked);
+    const label = `[${moveNum}] ${DIR_ARROWS[dir] || ('GO ' + dir.toUpperCase())}`;
+    if (isLocked) {
+      const lockMsg = locked.msg;
+      addBtn(label + ' 🔒', 'util', () => { GS.moves++; updateHeader(); print(`<span class="out-bad">BLOCKED: ${lockMsg}</span>`); buildActionButtons(); });
+    } else {
+      const d = dir;
+      addBtn(label, 'go', () => { GS.moves++; updateHeader(); cmdGoDir(d); });
+    }
+    moveNum++;
+  }
+
+  // Special: Arrest in bunker
+  if (GS.room === 'bunker') {
+    addBtn('[A] ARREST HITLER', 'arrest', () => { GS.moves++; updateHeader(); openBunkerQuiz(); });
+  }
+
+  // Utility buttons
+  addBtn('[H] HINT', 'util', () => { GS.moves++; updateHeader(); cmdHint(); buildActionButtons(); });
+  addBtn('[I] INVENTORY', 'util', () => { GS.moves++; updateHeader(); cmdInventory(); buildActionButtons(); });
+  addBtn('[S] SAVE', 'util', () => { saveGame(); });
+  addBtn('[L] LOAD', 'util', () => { loadGame(); buildActionButtons(); });
+}
+
+function updateHeader() {
+  document.getElementById('hdr-moves').textContent = GS.moves;
+  document.getElementById('hdr-score').textContent = GS.score;
+  document.getElementById('hdr-intel').textContent = GS.intelCollected.length;
+}
+
+// ═══════════════════════════════════════════
+//  COMMANDS
+// ═══════════════════════════════════════════
+
+function cmdGoDir(dir) {
+  const room = ROOMS[GS.room];
+  if (!room.exits[dir]) {
+    print(`<span class="out-bad">You can't go ${dir.toUpperCase()} from here.</span>`);
+    buildActionButtons();
+    return;
+  }
+  const locked = room.lockedExits && room.lockedExits[dir];
+  if (locked && !checkIntelUnlock(locked)) {
+    print(`<span class="out-bad">BLOCKED: ${locked.msg}</span>`);
+    buildActionButtons();
+    return;
+  }
+  GS.room = room.exits[dir];
+  updateSidebar();
+  renderRoom();
+  if (GS.room === 'bunker') {
+    print('');
+    print('<span class="amber">You have found the bunker! Press ARREST HITLER to confront him!</span>');
+  }
+}
+
+function cmdLook() {
+  const room = ROOMS[GS.room];
+  printSep();
+  print(`<span class="out-head">▶ ${room.name}</span>`);
+  for (const line of room.desc) print(`<span class="white">${line}</span>`);
+
+  const items = GS.roomItems[GS.room] || [];
+  if (items.length > 0) {
+    print('');
+    print('<span class="out-head">── ITEMS HERE ──</span>');
+    for (const id of items) print(`<span class="out-item">  ▸ ${ITEMS[id].name}</span>`);
+  }
+
+  if (room.terminal) {
+    const done = GS.terminalsRead.includes(room.terminal);
+    print(done
+      ? '<span class="grn">  ✔ INTEL TERMINAL — SECURED</span>'
+      : '<span class="amber">  ▸ INTEL TERMINAL — Click "READ INTEL TERMINAL" to access it</span>');
+  }
+
+  print('');
+  print('<span class="out-head">── EXITS ──</span>');
+  for (const [d, dest] of Object.entries(room.exits)) {
+    const lk = room.lockedExits && room.lockedExits[d];
+    const locked = lk && !checkIntelUnlock(lk);
+    print(locked
+      ? `<span class="dim">  [${d.toUpperCase()}] ${ROOMS[dest].name.split('—')[0].trim()} — LOCKED 🔒</span>`
+      : `<span class="out-exit">  [${d.toUpperCase()}] ${ROOMS[dest].name.split('—')[0].trim()}</span>`);
+  }
+}
+
+function cmdTakeAll() {
+  const roomItems = GS.roomItems[GS.room] || [];
+  if (roomItems.length === 0) { print('<span class="dim">Nothing to take here.</span>'); return; }
+
+  for (const id of [...roomItems]) {
+    if (!ITEMS[id].taken) {
+      GS.inventory.push(id);
+      ITEMS[id].taken = true;
+      const idx = GS.roomItems[GS.room].indexOf(id);
+      if (idx > -1) GS.roomItems[GS.room].splice(idx, 1);
+      GS.score += 25;
+      print(`<span class="out-good">  Picked up: ${ITEMS[id].name}  [+25 points]</span>`);
+    }
+  }
+  updateSidebar();
+}
+
+function cmdInventory() {
+  printSep();
+  print("<span class='out-head'>── AGENT EAGLE'S DOSSIER ───────────────────────────</span>");
+  if (GS.inventory.length === 0) {
+    print('<span class="dim">  Your dossier is empty. Find evidence!</span>');
+  } else {
+    for (const id of GS.inventory) print(`<span class="out-item">  ▸ ${ITEMS[id].name}</span>`);
+  }
+  print(`<span class="amber">  INTEL FILES: ${GS.intelCollected.length}/5</span>`);
+  print(`<span class="cyan">  SCORE: ${GS.score}  ·  MOVES: ${GS.moves}</span>`);
+}
+
+function cmdHint() {
+  const room = ROOMS[GS.room];
+  const hasTerminal = room.terminal && !GS.terminalsRead.includes(room.terminal);
+  printSep();
+  print('<span class="out-hint">── COLONEL HAWKINS ON THE RADIO ──────────────────────</span>');
+
+  if (GS.room === 'hq') {
+    print('<span class="out-hint">  "Take the items here, then press GO SOUTH to reach the Archives."</span>');
+    return;
+  }
+  if (hasTerminal) {
+    print('<span class="out-hint">  "There is an INTEL TERMINAL here. Click READ INTEL TERMINAL. You must complete it to unlock the next area."</span>');
+    return;
+  }
+  if (room.terminal && GS.terminalsRead.includes(room.terminal)) {
+    const exits = Object.entries(room.exits);
+    const unlocked = exits.find(([d]) => {
+      const lk = room.lockedExits && room.lockedExits[d];
+      return !lk || checkIntelUnlock(lk);
+    });
+    if (unlocked) {
+      print(`<span class="out-hint">  "Good work! The ${unlocked[0].toUpperCase()} exit is now open. Keep moving!"</span>`);
+      return;
+    }
+  }
+  if (GS.room === 'warsaw' && GS.intelCollected.length < 5) {
+    print(`<span class="out-hint">  "You need ALL 5 intel files. You have ${GS.intelCollected.length}/5. Check your map — find unvisited rooms."</span>`);
+    return;
+  }
+  if (GS.room === 'bunker') {
+    print('<span class="out-hint">  "You are in Hitler\'s bunker! Press ARREST HITLER to face the final challenge!"</span>');
+    return;
+  }
+  const roomItems = GS.roomItems[GS.room] || [];
+  if (roomItems.length > 0) {
+    print('<span class="out-hint">  "There are items here. Press TAKE ALL ITEMS to collect them."</span>');
+    return;
+  }
+  print('<span class="out-hint">  "Explore the exits. Pick up items. Read the intel terminals."</span>');
+}
+
+// ═══════════════════════════════════════════
+//  INTEL TERMINAL SYSTEM
+// ═══════════════════════════════════════════
+
+let currentTerminal = null;
+let termQuizState = {};
+
+function openIntel(key) {
+  currentTerminal = key;
+  const T = TERMINALS[key];
+  termQuizState = { answered: {}, allCorrect: false };
+
+  document.getElementById('m-title').textContent = T.title;
+  document.getElementById('m-sub').textContent = T.sub;
+  document.getElementById('m-reading').innerHTML = T.reading;
+
+  let qHtml = '';
+  T.questions.forEach((q, qi) => {
+    qHtml += `<div class="q-label" style="margin-top:16px;">${q.q}</div>`;
+    q.opts.forEach((opt, oi) => {
+      qHtml += `<button class="q-opt" id="tq-${qi}-${oi}" onclick="answerTerminal(${qi},${oi})">${opt}</button>`;
+    });
+    qHtml += `<div class="q-feedback" id="tfb-${qi}"></div>`;
+  });
+  document.getElementById('m-quiz').innerHTML = qHtml;
+  document.getElementById('m-close-btn').style.display = 'none';
+  document.getElementById('intel-modal').classList.add('on');
+}
+
+function answerTerminal(qi, chosen) {
+  if (termQuizState.answered[qi]) return;
+  const T = TERMINALS[currentTerminal];
+  const q = T.questions[qi];
+  const correct = chosen === q.correct;
+  termQuizState.answered[qi] = { correct };
+
+  for (let oi = 0; oi < q.opts.length; oi++) {
+    const btn = document.getElementById(`tq-${qi}-${oi}`);
+    if (btn) {
+      if (oi === q.correct) btn.classList.add('ok');
+      if (oi === chosen && !correct) btn.classList.add('bad');
+      btn.disabled = true;
+    }
+  }
+
+  const fb = document.getElementById(`tfb-${qi}`);
+  fb.className = `q-feedback ${correct ? 'ok' : 'bad'}`;
+  fb.textContent = correct ? q.fb_ok : q.fb_bad;
+
+  if (correct) GS.score += 50;
+
+  const totalQs = T.questions.length;
+  const allDone = Object.keys(termQuizState.answered).length === totalQs;
+  const allCorrect = allDone && Object.values(termQuizState.answered).every(a => a.correct);
+
+  if (allCorrect) {
+    if (!GS.intelCollected.includes(currentTerminal)) {
+      GS.intelCollected.push(currentTerminal);
+      GS.score += T.scoreBonus;
+    }
+    if (!GS.terminalsRead.includes(currentTerminal)) GS.terminalsRead.push(currentTerminal);
+    document.getElementById('m-close-btn').style.display = 'inline-block';
+    updateSidebar();
+  } else if (allDone && !allCorrect) {
+    setTimeout(() => {
+      T.questions.forEach((q, qi) => {
+        if (!termQuizState.answered[qi]?.correct) {
+          for (let oi = 0; oi < q.opts.length; oi++) {
+            const btn = document.getElementById(`tq-${qi}-${oi}`);
+            if (btn) { btn.classList.remove('ok','bad'); btn.disabled = false; }
+          }
+          const fb = document.getElementById(`tfb-${qi}`);
+          fb.className = 'q-feedback'; fb.textContent = '';
+          delete termQuizState.answered[qi];
+        }
+      });
+    }, 2200);
+  }
+}
+
+function closeIntel() {
+  document.getElementById('intel-modal').classList.remove('on');
+  print(`<span class="out-good">██ INTEL SECURED: ${TERMINALS[currentTerminal].intelLabel} ██ [+${TERMINALS[currentTerminal].scoreBonus} points]</span>`);
+  print(`<span class="amber">   Intel files collected: ${GS.intelCollected.length}/5</span>`);
+  setTimeout(() => renderRoom(), 300);
+}
+
+// ═══════════════════════════════════════════
+//  BUNKER / FINAL QUIZ
+// ═══════════════════════════════════════════
+
+let bunkerState = {};
+
+function openBunkerQuiz() {
+  bunkerState = { answered: {}, score: 0 };
+  let html = '';
+  BUNKER_QUIZ.forEach((q, qi) => {
+    html += `<div style="margin-bottom:20px;">`;
+    html += `<div class="q-label">${q.q}</div>`;
+    q.opts.forEach((opt, oi) => {
+      html += `<button class="q-opt" id="bq-${qi}-${oi}" onclick="answerBunker(${qi},${oi})">${opt}</button>`;
+    });
+    html += `<div class="q-feedback" id="bfb-${qi}"></div>`;
+    html += `</div>`;
+  });
+
+  document.getElementById('bunker-quiz').innerHTML = html;
+  document.getElementById('bunker-result').style.display = 'none';
+  document.getElementById('bunker-modal').classList.add('on');
+}
+
+function answerBunker(qi, chosen) {
+  if (bunkerState.answered[qi]) return;
+  const q = BUNKER_QUIZ[qi];
+  const correct = chosen === q.correct;
+  bunkerState.answered[qi] = { correct };
+
+  for (let oi = 0; oi < q.opts.length; oi++) {
+    const btn = document.getElementById(`bq-${qi}-${oi}`);
+    if (btn) {
+      if (oi === q.correct) btn.classList.add('ok');
+      else if (oi === chosen && !correct) btn.classList.add('bad');
+      btn.disabled = true;
+    }
+  }
+
+  const fb = document.getElementById(`bfb-${qi}`);
+  fb.className = `q-feedback ${correct ? 'ok' : 'bad'}`;
+  fb.textContent = correct ? q.fb_ok : q.fb_bad;
+
+  if (correct) bunkerState.score += 200;
+
+  const allDone = Object.keys(bunkerState.answered).length === BUNKER_QUIZ.length;
+  if (allDone) {
+    const allCorrect = Object.values(bunkerState.answered).every(a => a.correct);
+    const result = document.getElementById('bunker-result');
+    result.style.display = 'block';
+
+    if (allCorrect) {
+      GS.score += bunkerState.score;
+      result.innerHTML = `
+        <div style="border:2px solid #ffd700;padding:16px;margin-top:16px;text-align:center;">
+          <div style="color:#ffd700;font-size:18px;margin-bottom:10px;">⭐ MISSION COMPLETE — ARREST MADE! ⭐</div>
+          <div style="color:#e8e8e8;font-size:15px;">All 5 answers correct! You proved your case.<br>Hitler is under arrest. The world will learn from this history.</div>
+          <button class="modal-btn ab" style="margin-top:14px;font-size:15px;" onclick="triggerWin()">
+            ██ SEE VICTORY SCREEN ██
+          </button>
+        </div>`;
+    } else {
+      const wrong = Object.values(bunkerState.answered).filter(a => !a.correct).length;
+      result.innerHTML = `
+        <div style="border:2px solid #ff4444;padding:16px;margin-top:16px;">
+          <div style="color:#ff4444;font-size:15px;margin-bottom:8px;">${wrong} answer(s) were incorrect. Look at the corrections above.</div>
+          <div style="color:#e8e8e8;font-size:15px;margin-bottom:12px;">Go back and re-read the intel terminals if you need help.</div>
+          <button class="modal-btn" style="font-size:15px;" onclick="retryBunker()">[ TRY AGAIN ]</button>
+        </div>`;
+    }
+  }
+}
+
+function retryBunker() {
+  bunkerState = { answered: {}, score: 0 };
+  BUNKER_QUIZ.forEach((q, qi) => {
+    for (let oi = 0; oi < q.opts.length; oi++) {
+      const btn = document.getElementById(`bq-${qi}-${oi}`);
+      if (btn) { btn.classList.remove('ok','bad'); btn.disabled = false; }
+    }
+    const fb = document.getElementById(`bfb-${qi}`);
+    fb.className = 'q-feedback'; fb.textContent = '';
+  });
+  document.getElementById('bunker-result').style.display = 'none';
+}
+
+function triggerWin() {
+  document.getElementById('bunker-modal').classList.remove('on');
+  GS.gameWon = true;
+  saveGame();
+  document.getElementById('win-score').textContent =
+    `FINAL SCORE: ${GS.score}  ·  MOVES: ${GS.moves}  ·  INTEL FILES: 5/5`;
+  document.getElementById('win-screen').classList.add('on');
+}
+
+// ═══════════════════════════════════════════
+//  TITLE / BOOT / INIT
+// ═══════════════════════════════════════════
+
+const BOOT_LINES = [
+  'OSS ALLIED INTELLIGENCE OPERATING SYSTEM v3.1',
+  'COPYRIGHT 1944 ALLIED COMMAND — CLASSIFIED',
+  '.',
+  'LOADING FIELD DOSSIER DATABASE.............. OK',
+  'LOADING INTEL TERMINAL NETWORK.............. OK',
+  'LOADING AGENT IDENTITY PROTOCOLS............ OK',
+  'ESTABLISHING ENCRYPTED CHANNEL TO LONDON.... OK',
+  'LOADING HISTORICAL ARCHIVES (1929-1945)...... OK',
+  '.',
+  'MISSION: OPERATION ARREST HITLER',
+  'AGENT CODE: EAGLE  ·  CLEARANCE: TOP SECRET',
+  'OBJECTIVE: GATHER 5 INTEL FILES. FIND THE BUNKER.',
+  '.',
+  'SYSTEM READY — CLICK BUTTONS TO PLAY'
+];
+
+function bootSequence(cb) {
+  const log = document.getElementById('boot-log');
+  let i = 0;
+  const tick = setInterval(() => {
+    if (i >= BOOT_LINES.length) { clearInterval(tick); setTimeout(cb, 600); return; }
+    const line = document.createElement('div');
+    line.textContent = BOOT_LINES[i++];
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }, 100);
+}
+
+function startGame(fromSave) {
+  document.getElementById('title-screen').style.display = 'none';
+  const gw = document.getElementById('game-wrap');
+  gw.style.display = 'flex';
+  outputEl = document.getElementById('output-area');
+
+  if (!fromSave) {
+    initRoomItems();
+    GS.visitedRooms = [];
+  }
+
+  updateSidebar();
+  renderRoom();
+
+  if (!fromSave) {
+    print('');
+    print('<span class="amber">Colonel Hawkins leans forward: "Agent Eagle — Europe needs you.</span>');
+    print('<span class="amber">Gather the intelligence. Find Hitler. Make the arrest."</span>');
+    print('');
+    print('<span class="out-hint">HOW TO PLAY: Click the green buttons at the bottom to act.</span>');
+    print('<span class="out-hint">Look around each room, pick up items, and read the Intel Terminals.</span>');
+    print('<span class="out-hint">Complete each Intel Terminal quiz to unlock the next location!</span>');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const startBoot = () => {
+    document.getElementById('title-screen').style.pointerEvents = 'none';
+    bootSequence(() => {
+      const saved = localStorage.getItem(SAVE_KEY);
+      if (saved) {
+        try {
+          Object.assign(GS, JSON.parse(saved));
+          startGame(true);
+          print('<span class="amber">Saved mission found and restored. Welcome back, Agent Eagle.</span>');
+        } catch { startGame(false); }
+      } else {
+        startGame(false);
+      }
+    });
+  };
+
+  document.getElementById('title-screen').addEventListener('click', startBoot);
+  document.addEventListener('keydown', () => {
+    if (document.getElementById('title-screen').style.display !== 'none' &&
+        document.getElementById('title-screen').style.pointerEvents !== 'none') {
+      startBoot();
+    }
+  });
+});
+</script>
+</body>
+</html>
